@@ -41,7 +41,7 @@
 | A3 | Task 3: Config, migration, model (#3, #4) | Claude | done |
 | A4 | Task 4: `imaging` module (part of #6) | Claude | done |
 | A5 | Task 5: `POST /api/v1/images` (#5) | Claude | done |
-| A6 | Task 6: `ProcessImage` job (#6) | Claude | |
+| A6 | Task 6: `ProcessImage` job (#6) | Claude | done |
 | A7 | Task 7: `GET /api/v1/jobs/{id}` (#7) | Claude | |
 | A8 | Task 8: End-to-end test (#8) | Claude | |
 | A9 | Task 9: Docs and LEARNINGS (#9) | Claude | |
