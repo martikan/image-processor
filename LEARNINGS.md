@@ -105,3 +105,19 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** queue, testing
 - **What happened:** `db::transaction` returns the push error after commit (row stays). A test app with `QUEUE_CONNECTION=redis` + `REDIS_URL=redis://127.0.0.1:1` (`#[laravel::test(app = ..)]`) reproduces it in ~1 s, no containers needed.
 - **Severity:** good
+
+### Job testing is good, but the `failed` hook needs an `Attempt`
+- **Area:** queue, testing
+- **What happened:** `app.job(job).attempt(2).await.assert_succeeded()` / `assert_failed()` runs one attempt through the real pipeline. Test attempts never call `failed`, and calling `failed` by hand needs an `&Attempt` that tests can't build.
+- **Workaround:** hook logic lives in `ProcessImage::record_failure(job_id)`; the hook calls it, tests call it.
+- **Severity:** annoying
+
+### `attempt.fail(..)` for permanent errors
+- **Area:** queue
+- **What happened:** bad input should not retry. `attempt.fail(err)` + `Ok(())` fails the job at once and still lands it in `failed_jobs` and the `failed` hook. We set the specific safe message first; the hook keeps it.
+- **Severity:** good
+
+### Storage infers Content-Type from the key
+- **Area:** storage
+- **What happened:** `storage::put("jobs/../medium.webp", bytes)` stores `Content-Type: image/webp` in MinIO; no option needed (and there is none on `put`).
+- **Severity:** good
