@@ -42,7 +42,7 @@ milestones tracked as GitHub milestones and issues, and records what we learn ab
 | D2 | Database: **PostgreSQL** (framework default, most tested path; native `uuid`, `jsonb`). MariaDB rejected: only the `database-mysql` feature exists, MariaDB not named in docs. |
 | D3 | Queue: **Redis** driver (`redis` feature). Postgres is the source of truth for job records and `failed_jobs`. |
 | D4 | Storage: framework `s3` disk. **MinIO** locally and in test. Bucket is private. |
-| D5 | Runtime: **Podman Quadlet** units for API, worker, Postgres, Redis, MinIO (local + test). Kubernetes comes later (M6). |
+| D5 | Runtime: **Podman Quadlet** units for the app only (API, worker, migrate, proxy), local + test. Infra (Postgres, Redis, MinIO) is not a unit: the dev stack locally, managed services elsewhere. Kubernetes comes later (M6) as another way to run the same app image. (Changed 2026-12-14; first draft had infra units too.) |
 | D6 | API is stateless and horizontally scalable. Uploads are streamed to MinIO by the API before dispatch; nothing kept on local disk beyond the framework's temp upload file for the request. |
 | D7 | Upload flow **A**: client → multipart → API → MinIO `originals/{job_id}.{ext}` → `INSERT` job row (`queued`) → dispatch `ProcessImage { job_id }` (dispatch deferred until the transaction commits). Job payload carries only the id. |
 | D8 | Endpoints (`/api/v1`): `POST /images` (multipart field `image`) → `202 {job_id, status, status_url}` with `Location` header; `GET /jobs/{id}` → `{job_id, status, created_at, updated_at, error?, outputs[]}`; `/up` health. |
@@ -110,7 +110,7 @@ Docs and `LEARNINGS.md` updates are part of every milestone.
 | # | Step | Owner | Status |
 |---|---|---|---|
 | B1 | Multi-stage `Containerfile` (one image, `serve` and `queue:work` entrypoints), non-root, slim base | Claude | |
-| B2 | Quadlet units: network, volumes, Postgres, Redis, MinIO, bucket-init, migrate (oneshot), API (scalable template `api@.container`), worker | Claude | |
+| B2 | Quadlet units for the app: network, migrate (oneshot), API (scalable template `api@.container`), worker; infra from the dev stack | Claude | |
 | B3 | Reverse proxy / load balancer in front of API replicas | Claude | |
 | B4 | Secrets via Podman secrets, `.env.example` | Claude | |
 | B5 | CI (GitHub Actions): fmt, clippy, nextest, cargo-deny, image build, e2e against containers | Claude | |

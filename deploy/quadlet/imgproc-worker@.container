@@ -1,0 +1,23 @@
+[Unit]
+Description=image-processor worker %i
+Requires=imgproc-migrate.service
+After=imgproc-migrate.service
+
+[Container]
+Image=localhost/image-processor:dev
+ContainerName=imgproc-worker-%i
+Network=imgproc.network
+ReadOnly=true
+Tmpfs=/tmp
+EnvironmentFile=../stack.env
+Secret=imgproc-app-key,type=env,target=APP_KEY
+Secret=imgproc-database-url,type=env,target=DATABASE_URL
+Secret=imgproc-s3-access-key,type=env,target=AWS_ACCESS_KEY_ID
+Secret=imgproc-s3-secret-key,type=env,target=AWS_SECRET_ACCESS_KEY
+Exec=queue:work --concurrency=2
+# More than 2x the job timeout (2 min), so a running job finishes on stop.
+StopTimeout=300
+
+[Service]
+Restart=always
+TimeoutStopSec=310

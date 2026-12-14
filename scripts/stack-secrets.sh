@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
-# Podman secrets for the container stack (deploy/quadlet/, scripts/container-stack.sh).
+# Podman secrets for the app containers (deploy/quadlet/, scripts/container-stack.sh).
+# APP_KEY is generated here. Infra credentials belong to the infra (locally the dev stack,
+# elsewhere managed services) and are read from the environment:
+#   DATABASE_URL, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
 # Values go to podman over stdin only: never as arguments, never in files.
 # Usage: scripts/stack-secrets.sh create|rotate|list
 #   create  create the missing secrets, keep existing ones
-#   rotate  replace every secret with a new value (see the note it prints)
+#   rotate  new APP_KEY, infra secrets replaced from the environment
 #   list    show secret names, never values
 set -euo pipefail
 
 IMAGE=${IMAGE:-localhost/image-processor:dev}
 APP_KEY=imgproc-app-key
-DB_PASSWORD=imgproc-db-password
-DATABASE_URL=imgproc-database-url
+DATABASE_URL_SECRET=imgproc-database-url
 S3_ACCESS_KEY=imgproc-s3-access-key
 S3_SECRET_KEY=imgproc-s3-secret-key
-SECRETS=("$APP_KEY" "$DB_PASSWORD" "$DATABASE_URL" "$S3_ACCESS_KEY" "$S3_SECRET_KEY")
+SECRETS=("$APP_KEY" "$DATABASE_URL_SECRET" "$S3_ACCESS_KEY" "$S3_SECRET_KEY")
 
 exists() { podman secret exists "$1"; }
 
@@ -22,36 +24,41 @@ put() { # name, value
   echo "created $1"
 }
 
-value() { podman secret inspect --showsecret --format '{{.SecretData}}' "$1"; }
-
 app_key() {
   podman image exists "$IMAGE" || { echo "missing image $IMAGE (podman build -t $IMAGE .)" >&2; exit 1; }
   podman run --rm "$IMAGE" key:generate --show
 }
 
+from_env() { # variable
+  [[ -n ${!1:-} ]] || { echo "set $1 (infra credential) in the environment" >&2; exit 1; }
+  printf %s "${!1}"
+}
+
 generate() { # name
   case $1 in
     "$APP_KEY") app_key ;;
-    "$DB_PASSWORD") openssl rand -hex 24 ;;
-    "$DATABASE_URL") printf 'postgres://app:%s@postgres:5432/image_processor' "$(value "$DB_PASSWORD")" ;;
-    "$S3_ACCESS_KEY") openssl rand -hex 10 ;;
-    "$S3_SECRET_KEY") openssl rand -hex 20 ;;
+    "$DATABASE_URL_SECRET") from_env DATABASE_URL ;;
+    "$S3_ACCESS_KEY") from_env AWS_ACCESS_KEY_ID ;;
+    "$S3_SECRET_KEY") from_env AWS_SECRET_ACCESS_KEY ;;
   esac
 }
 
 create() {
+  local name value
   for name in "${SECRETS[@]}"; do
-    exists "$name" || put "$name" "$(generate "$name")"
+    exists "$name" && continue
+    value=$(generate "$name")
+    put "$name" "$value"
   done
 }
 
 rotate() {
-  for name in "${SECRETS[@]}"; do put "$name" "$(generate "$name")"; done
-  cat >&2 <<'EOF'
-Secrets rotated. Restart every stack container to pick them up.
-Postgres reads its password only when the data volume is first created:
-either reset the volume or run ALTER ROLE app PASSWORD '...' before restarting.
-EOF
+  local name value
+  for name in "${SECRETS[@]}"; do
+    value=$(generate "$name")
+    put "$name" "$value"
+  done
+  echo "Secrets replaced. Restart the app units to pick them up." >&2
 }
 
 list() {

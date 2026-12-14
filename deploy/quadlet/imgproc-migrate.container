@@ -1,0 +1,18 @@
+[Unit]
+Description=image-processor migrations (run once per start)
+
+[Container]
+Image=localhost/image-processor:dev
+ContainerName=imgproc-migrate
+Network=imgproc.network
+ReadOnly=true
+EnvironmentFile=../stack.env
+Secret=imgproc-app-key,type=env,target=APP_KEY
+Secret=imgproc-database-url,type=env,target=DATABASE_URL
+Secret=imgproc-s3-access-key,type=env,target=AWS_ACCESS_KEY_ID
+Secret=imgproc-s3-secret-key,type=env,target=AWS_SECRET_ACCESS_KEY
+Exec=migrate --force
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
