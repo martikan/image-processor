@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
-# Local dev stack: Postgres, Redis, MinIO in one Podman pod.
-# Flags map 1:1 to Quadlet keys so M2 can turn them into units.
-# Usage: scripts/dev-stack.sh up|down|status|reset
+# Local dev stack: Postgres, Redis, MinIO in one Podman pod, plus the app (API + worker).
+# Container flags map 1:1 to Quadlet keys so M2 can turn them into units.
+# Usage: scripts/dev-stack.sh up|stack|down|status|logs|reset
+#   up      containers + build + migrate + worker + API (waits for /up)
+#   stack   containers only (used by scripts/e2e.sh)
+#   down    stop API + worker, remove the pod (data volumes kept)
+#   logs    follow API and worker logs
+#   reset   down + delete data volumes
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -11,6 +16,9 @@ REDIS_IMAGE=docker.io/library/redis:8
 MINIO_IMAGE=docker.io/chainguard/minio:latest  # official minio images no longer public
 MC_IMAGE=docker.io/chainguard/minio-client:latest
 VOLUMES=(imgproc-pg imgproc-redis imgproc-minio)
+RUN=.run
+BIN=target/debug/image-processor
+URL=http://127.0.0.1:8000
 
 load_env() {
   [[ -f .env ]] || { echo "missing .env (cp .env.example .env)" >&2; exit 1; }
@@ -30,7 +38,7 @@ wait_for() { # name, command...
   echo "$name not ready after 60s" >&2; exit 1
 }
 
-up() {
+stack() {
   load_env
   podman pod exists "$POD" || podman pod create --name "$POD" \
     -p 127.0.0.1:5432:5432 -p 127.0.0.1:6379:6379 \
@@ -60,13 +68,60 @@ up() {
   echo "bucket $AWS_BUCKET ready (private)"
 }
 
-down() { podman pod rm -f "$POD" >/dev/null 2>&1 || true; echo "pod removed"; }
+running() { [[ -f "$RUN/$1.pid" ]] && kill -0 "$(cat "$RUN/$1.pid")" 2>/dev/null; }
 
-status() { podman pod ps --filter name="$POD"; podman ps --pod --filter pod="$POD"; }
+start() { # name, command args...
+  local name=$1; shift
+  if running "$name"; then echo "$name already running (pid $(cat "$RUN/$name.pid"))"; return; fi
+  "$BIN" "$@" >"$RUN/$name.log" 2>&1 &
+  echo $! >"$RUN/$name.pid"
+  echo "$name started (pid $!, log $RUN/$name.log)"
+}
+
+stop() {
+  local name=$1
+  if running "$name"; then kill "$(cat "$RUN/$name.pid")"; echo "$name stopped"; fi
+  rm -f "$RUN/$name.pid"
+}
+
+up() {
+  stack
+  mkdir -p "$RUN"
+  if ! running serve && curl -fs -o /dev/null "$URL/up"; then
+    echo "something else already serves $URL; stop it first" >&2; exit 1
+  fi
+  cargo build --quiet
+  "$BIN" migrate
+  start worker queue:work
+  start serve serve
+  for _ in $(seq 1 60); do
+    curl -fs -o /dev/null "$URL/up" && { echo "API up at $URL"; return; }
+    running serve || break
+    sleep 0.5
+  done
+  echo "API did not start; last log lines:" >&2; tail -20 "$RUN/serve.log" >&2; exit 1
+}
+
+down() {
+  stop serve
+  stop worker
+  podman pod rm -f "$POD" >/dev/null 2>&1 || true
+  echo "pod removed"
+}
+
+status() {
+  podman pod ps --filter name="$POD"
+  podman ps --pod --filter pod="$POD"
+  for name in serve worker; do
+    if running "$name"; then echo "$name: running (pid $(cat "$RUN/$name.pid"))"; else echo "$name: stopped"; fi
+  done
+}
+
+logs() { tail -F "$RUN/serve.log" "$RUN/worker.log"; }
 
 reset() { down; podman volume rm -f "${VOLUMES[@]}" >/dev/null; echo "volumes removed"; }
 
 case "${1:-}" in
-  up) up ;; down) down ;; status) status ;; reset) reset ;;
-  *) echo "usage: $0 up|down|status|reset" >&2; exit 2 ;;
+  up) up ;; stack) stack ;; down) down ;; status) status ;; logs) logs ;; reset) reset ;;
+  *) echo "usage: $0 up|stack|down|status|logs|reset" >&2; exit 2 ;;
 esac
