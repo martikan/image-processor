@@ -36,7 +36,7 @@
 
 | # | Step | Owner | Status |
 |---|---|---|---|
-| A1 | Task 1: Podman dev stack (#2) | Claude | |
+| A1 | Task 1: Podman dev stack (#2) | Claude | done |
 | A2 | Task 2: Scaffold Laravel Rust app, API only (#1) | Claude | |
 | A3 | Task 3: Config, migration, model (#3, #4) | Claude | |
 | A4 | Task 4: `imaging` module (part of #6) | Claude | |
