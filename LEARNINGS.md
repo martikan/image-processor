@@ -121,3 +121,13 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** storage
 - **What happened:** `storage::put("jobs/../medium.webp", bytes)` stores `Content-Type: image/webp` in MinIO; no option needed (and there is none on `put`).
 - **Severity:** good
+
+### Model binding by UUID gives 404s for free
+- **Area:** routing, models
+- **What happened:** `route.get("/v1/jobs/{image_job}", jobs::show)` with `show(image_job: ImageJob)` loads by UUID; unknown or malformed ids return `404`. The parameter name must be the snake-case model name (`{image_job}`, not `{id}`).
+- **Severity:** good
+
+### `temporary_url` works against MinIO and under `storage::fake`
+- **Area:** storage
+- **What happened:** presigned S3 URLs (`X-Amz-*`) download fine from MinIO; the fake disk returns a signed local URL, so tests need no S3.
+- **Severity:** good
