@@ -1,0 +1,9 @@
+target/
+.git/
+.env
+.run/
+node_modules/
+storage/
+tests/
+*.log
+.superpowers/

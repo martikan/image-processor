@@ -61,6 +61,25 @@ curl -s http://127.0.0.1:8000/api/v1/jobs/$ID | jq
 
 MinIO console: http://127.0.0.1:9001 (credentials from `.env`).
 
+## Container image
+
+One image runs both the API and the worker (`Containerfile`: release build on
+`rust:1.100-slim-trixie`, runtime `gcr.io/distroless/cc-debian13:nonroot`, uid 65532, about 96 MB).
+
+```sh
+podman build -t localhost/image-processor:dev .
+podman run --rm localhost/image-processor:dev --help                 # all commands
+
+# against the dev stack (scripts/dev-stack.sh stack)
+podman run --rm --network host --env-file .env --read-only --tmpfs /tmp \
+  localhost/image-processor:dev                                      # API on :8000 (serve)
+podman run --rm --network host --env-file .env --read-only --tmpfs /tmp \
+  localhost/image-processor:dev queue:work --concurrency=2           # worker
+```
+
+The image listens on `0.0.0.0:8000`. It needs no volume: a tmpfs `/tmp` holds the upload
+temp file, and everything else lives in Postgres, Redis and S3.
+
 ## Tests
 
 ```sh
