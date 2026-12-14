@@ -38,7 +38,7 @@
 |---|---|---|---|
 | A1 | Task 1: Podman dev stack (#2) | Claude | done |
 | A2 | Task 2: Scaffold Laravel Rust app, API only (#1) | Claude | done |
-| A3 | Task 3: Config, migration, model (#3, #4) | Claude | |
+| A3 | Task 3: Config, migration, model (#3, #4) | Claude | done |
 | A4 | Task 4: `imaging` module (part of #6) | Claude | |
 | A5 | Task 5: `POST /api/v1/images` (#5) | Claude | |
 | A6 | Task 6: `ProcessImage` job (#6) | Claude | |
