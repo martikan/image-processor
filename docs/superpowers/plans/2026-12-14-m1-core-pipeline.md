@@ -43,7 +43,7 @@
 | A5 | Task 5: `POST /api/v1/images` (#5) | Claude | done |
 | A6 | Task 6: `ProcessImage` job (#6) | Claude | done |
 | A7 | Task 7: `GET /api/v1/jobs/{id}` (#7) | Claude | done |
-| A8 | Task 8: End-to-end test (#8) | Claude | |
+| A8 | Task 8: End-to-end test (#8) | Claude | done |
 | A9 | Task 9: Docs and LEARNINGS (#9) | Claude | |
 
 | # | Point | Blocks | Status |
