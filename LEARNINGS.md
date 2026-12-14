@@ -158,3 +158,8 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** storage, configuration
 - **What happened:** in the stack the app reaches MinIO as `http://minio:9000`, but clients need `http://127.0.0.1:9000`, and the `s3` disk has no "public endpoint" setting (`AWS_URL` only changes `url()`, not `temporary_url`). The documented way to add a disk (`src/config/filesystems.rs`, `Filesystems::from_env` + `add_disk`) plus `S3Disk::from_env(env).endpoint(..)` gives an `s3_public` disk in four lines. `Section<Filesystems>` in the handler tells whether it is registered. Signing is local: with `AWS_PUBLIC_ENDPOINT=http://unreachable.invalid:9000` `GET` still returns URLs, and with `127.0.0.1:9000` while `AWS_ENDPOINT` is unreachable every URL downloads `200`. `storage::fake` works per disk name, and the fake URL carries the disk name (`/s3_public/<key>`), so the test can tell which disk signed.
 - **Severity:** good
+
+### No `*_FILE` env convention; secrets arrive as env
+- **Area:** configuration, deployment
+- **What happened:** the docs name no way to read a setting from a file (`APP_KEY_FILE`, `DATABASE_URL_FILE`), so mounted secrets are not an option for the app. Podman secrets with `type=env` set `APP_KEY`, `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` directly; only Postgres reads its password from a file (`POSTGRES_PASSWORD_FILE`). The key comes from the documented `key:generate --show`, run in the image (no `.env` needed), and goes to `podman secret create` over stdin.
+- **Severity:** fine
