@@ -37,28 +37,35 @@ client ──GET /api/v1/jobs/{id}──▶ status + presigned URLs (15 min)
 
 ```sh
 cp .env.example .env
-scripts/dev-stack.sh up          # Postgres 18, Redis 8, MinIO in pod `imgproc-dev`
 cargo run -- key:generate
-cargo run -- migrate
-cargo run -- serve               # API on http://127.0.0.1:8000
-cargo run -- queue:work          # worker, in a second terminal
+scripts/dev-stack.sh up      # Postgres, Redis, MinIO + build + migrate + worker + API
 ```
+
+`up` waits until `http://127.0.0.1:8000/up` answers. Running it again is safe.
+
+| Command | Does |
+|---|---|
+| `scripts/dev-stack.sh up` | containers, build, migrate, worker, API |
+| `scripts/dev-stack.sh stack` | containers only (run the app yourself with `cargo run -- serve` / `queue:work`) |
+| `scripts/dev-stack.sh status` | containers and app processes |
+| `scripts/dev-stack.sh logs` | follow API and worker logs (`.run/*.log`) |
+| `scripts/dev-stack.sh down` | stop API and worker, remove containers (data kept) |
+| `scripts/dev-stack.sh reset` | `down` and delete data volumes |
 
 Try it:
 
 ```sh
-curl -s -F image=@tests/fixtures/landscape.jpg http://127.0.0.1:8000/api/v1/images
-curl -s http://127.0.0.1:8000/api/v1/jobs/<job_id>
+ID=$(curl -s -F image=@tests/fixtures/landscape.jpg http://127.0.0.1:8000/api/v1/images | jq -r .job_id)
+curl -s http://127.0.0.1:8000/api/v1/jobs/$ID | jq
 ```
 
 MinIO console: http://127.0.0.1:9001 (credentials from `.env`).
-Stop with `scripts/dev-stack.sh down`; wipe data with `scripts/dev-stack.sh reset`.
 
 ## Tests
 
 ```sh
 cargo nextest run        # unit + feature tests (needs Postgres from the dev stack)
-scripts/e2e.sh           # end-to-end: starts API + worker against the dev stack
+scripts/e2e.sh           # end-to-end: own API + worker against the dev stack (stop `up` first)
 cargo clippy --all-targets -- -D warnings && cargo fmt --check
 ```
 

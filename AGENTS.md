@@ -16,7 +16,7 @@ This is an API-only Laravel for Rust application (no frontend): an async image p
 
 ## Commands
 
-- Local stack: `scripts/dev-stack.sh up` (Postgres, Redis, MinIO in Podman)
+- Local stack + app: `scripts/dev-stack.sh up` (Postgres, Redis, MinIO in Podman, then migrate, worker, API); `down` stops all
 - Run tests: `cargo nextest run` or `cargo test` (filter by name, e.g. `cargo test posts`)
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`

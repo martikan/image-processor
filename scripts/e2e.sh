@@ -10,7 +10,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-scripts/dev-stack.sh up
+scripts/dev-stack.sh stack
 cargo build --quiet
 BIN=target/debug/image-processor
 $BIN migrate --force
