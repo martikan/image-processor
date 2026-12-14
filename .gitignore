@@ -1,4 +1,12 @@
-/target
+*.log
+.DS_Store
 .env
-/storage/
+.env.backup
+.env.production
+/.cargo/config.local.toml
+/.idea
+/.vscode
+/.zed
+/storage/framework/sessions/
+/target
 /.superpowers/

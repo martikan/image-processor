@@ -37,7 +37,7 @@
 | # | Step | Owner | Status |
 |---|---|---|---|
 | A1 | Task 1: Podman dev stack (#2) | Claude | done |
-| A2 | Task 2: Scaffold Laravel Rust app, API only (#1) | Claude | |
+| A2 | Task 2: Scaffold Laravel Rust app, API only (#1) | Claude | done |
 | A3 | Task 3: Config, migration, model (#3, #4) | Claude | |
 | A4 | Task 4: `imaging` module (part of #6) | Claude | |
 | A5 | Task 5: `POST /api/v1/images` (#5) | Claude | |
@@ -48,8 +48,8 @@
 
 | # | Point | Blocks | Status |
 |---|---|---|---|
-| O1 | Redis driver needs no `jobs` table (docs say so); `failed_jobs` still in Postgres. Confirm in A2. | A3 | |
-| O2 | `laravel new` has no documented API-only flag. Strip frontend by hand in A2; record. | A2 | |
+| O1 | Redis driver needs no `jobs` table (docs say so); `failed_jobs` still in Postgres. Confirm in A2. | A3 | done |
+| O2 | `laravel new` has no documented API-only flag. Strip frontend by hand in A2; record. | A2 | done |
 | O4 | Docs: "another worker reclaims its in-flight jobs roughly a minute later", any driver. Proven in M2 B6; B7 likely closes as not needed. | B6 | |
 
 ---

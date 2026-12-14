@@ -1,6 +1,6 @@
 [tools]
 # "default" profile includes clippy and rustfmt (essential guardrails for AI)
-rust = { version = "stable", profile = "default" }
+rust = { version = "1.100", profile = "default" }
 
 # AI Guardrails & Speed
 "cargo:cargo-nextest" = "latest"   # Faster test runs with cleaner output for AI to parse
