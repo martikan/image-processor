@@ -54,3 +54,28 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** infra
 - **What happened:** `quay.io/minio/minio` and `docker.io/minio/minio` are no longer pullable. Using `docker.io/chainguard/minio` and `chainguard/minio-client`.
 - **Severity:** annoying
+
+### Typed config sections are pleasant
+- **Area:** config
+- **What happened:** `#[derive(Section)]` with `#[env("X", default = .., minutes)]` gives typed config (`PathBuf`, `f32`, `ExactDuration`) with no registration. Read with `laravel::config().section::<T>()`. The returned config must be bound to a variable before calling `section` (temporary borrow).
+- **Severity:** good
+
+### S3 disk and Redis queue need no config code
+- **Area:** storage, queue
+- **What happened:** `FILESYSTEM_DISK=s3`, `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT`, `QUEUE_CONNECTION=redis` in `.env` are enough. No `filesystems.rs` / `queue.rs` needed.
+- **Severity:** good
+
+### `timestamps()` is `timestamp` without time zone on PostgreSQL
+- **Area:** schema
+- **What happened:** spec asked for `timestamptz`; `table.timestamps()` / `table.timestamp()` create `timestamp(6) without time zone`. Docs say Laravel always writes UTC, so values are correct, but raw SQL readers must know it is UTC.
+- **Severity:** fine
+
+### Schema builder covers uuid, jsonb, CHECK
+- **Area:** schema
+- **What happened:** `table.uuid("id").primary()`, `table.jsonb(..).default("[]")`, `table.check(name, col("status").is_in([..]))` all work; no raw SQL needed. `Uuid` keys get UUIDv7 on `create!` automatically.
+- **Severity:** good
+
+### `update!` mutates in place and returns `()`
+- **Area:** models
+- **What happened:** `update!(job { .. }).await?` needs `let mut job` and returns nothing; easy to trip on when coming from builders that return the model.
+- **Severity:** fine
