@@ -85,4 +85,5 @@ fails at once, no retry), `"processing failed"` (after 3 tries), `"could not enq
   never upscaled. `medium` and `large` carry a watermark bottom-right.
 - WebP, EXIF orientation applied, all metadata stripped.
 - `url` is a presigned link valid for 15 minutes (`IMAGING_URL_TTL`), new on every `GET`.
-  Poll again for a fresh one.
+  Poll again for a fresh one. It points at `AWS_PUBLIC_ENDPOINT` when set (the container stack
+  sets `http://127.0.0.1:9000`), else at `AWS_ENDPOINT`.
