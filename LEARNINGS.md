@@ -79,3 +79,9 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** models
 - **What happened:** `update!(job { .. }).await?` needs `let mut job` and returns nothing; easy to trip on when coming from builders that return the model.
 - **Severity:** fine
+
+### Not the framework: truncated JPEGs decode "fine"
+- **Area:** imaging (`image` 0.25 / `zune-jpeg`)
+- **What happened:** a JPEG cut to its first 2 KB decodes without error; missing scan data comes back gray. We would have shipped gray thumbnails as `done`.
+- **Workaround:** `decode_oriented` requires the end-of-image marker (`FFD9`) after the last start-of-scan.
+- **Severity:** annoying
