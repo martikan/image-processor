@@ -13,7 +13,8 @@ DB_PASSWORD=imgproc-db-password
 DATABASE_URL=imgproc-database-url
 S3_ACCESS_KEY=imgproc-s3-access-key
 S3_SECRET_KEY=imgproc-s3-secret-key
-SECRETS=("$APP_KEY" "$DB_PASSWORD" "$DATABASE_URL" "$S3_ACCESS_KEY" "$S3_SECRET_KEY")
+MC_HOST=imgproc-mc-host  # MC_HOST_local for the bucket container (its image has no shell)
+SECRETS=("$APP_KEY" "$DB_PASSWORD" "$DATABASE_URL" "$S3_ACCESS_KEY" "$S3_SECRET_KEY" "$MC_HOST")
 
 exists() { podman secret exists "$1"; }
 
@@ -36,6 +37,7 @@ generate() { # name
     "$DATABASE_URL") printf 'postgres://app:%s@postgres:5432/image_processor' "$(value "$DB_PASSWORD")" ;;
     "$S3_ACCESS_KEY") openssl rand -hex 10 ;;
     "$S3_SECRET_KEY") openssl rand -hex 20 ;;
+    "$MC_HOST") printf 'http://%s:%s@minio:9000' "$(value "$S3_ACCESS_KEY")" "$(value "$S3_SECRET_KEY")" ;;
   esac
 }
 

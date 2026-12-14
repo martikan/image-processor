@@ -1,0 +1,19 @@
+[Unit]
+Description=image-processor MinIO (S3)
+
+[Container]
+Image=docker.io/chainguard/minio:latest
+ContainerName=minio
+Network=imgproc.network
+Volume=imgproc-minio.volume:/data:U
+PublishPort=127.0.0.1:9000:9000
+Exec=server /data
+Secret=imgproc-s3-access-key,type=env,target=MINIO_ROOT_USER
+Secret=imgproc-s3-secret-key,type=env,target=MINIO_ROOT_PASSWORD
+# The image has bash but no curl: an open S3 port counts as healthy.
+HealthCmd=bash -c "echo > /dev/tcp/127.0.0.1/9000"
+HealthInterval=5s
+Notify=healthy
+
+[Service]
+Restart=always

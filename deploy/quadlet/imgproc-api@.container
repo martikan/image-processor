@@ -1,0 +1,23 @@
+[Unit]
+Description=image-processor API replica %i
+Requires=imgproc-migrate.service imgproc-bucket.service imgproc-redis.service
+After=imgproc-migrate.service imgproc-bucket.service imgproc-redis.service
+
+[Container]
+Image=localhost/image-processor:dev
+ContainerName=imgproc-api-%i
+Network=imgproc.network
+NetworkAlias=api
+ReadOnly=true
+# The framework writes each upload to a temp file before the handler sees it.
+Tmpfs=/tmp
+EnvironmentFile=../stack.env
+Secret=imgproc-app-key,type=env,target=APP_KEY
+Secret=imgproc-database-url,type=env,target=DATABASE_URL
+Secret=imgproc-s3-access-key,type=env,target=AWS_ACCESS_KEY_ID
+Secret=imgproc-s3-secret-key,type=env,target=AWS_SECRET_ACCESS_KEY
+# Above SERVER_SHUTDOWN_TIMEOUT (20 s), so in-flight requests drain.
+StopTimeout=30
+
+[Service]
+Restart=always

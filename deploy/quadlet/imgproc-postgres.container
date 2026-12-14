@@ -1,0 +1,17 @@
+[Unit]
+Description=image-processor Postgres
+
+[Container]
+Image=docker.io/library/postgres:18
+ContainerName=postgres
+Network=imgproc.network
+Volume=imgproc-pg.volume:/var/lib/postgresql
+Environment=POSTGRES_USER=app POSTGRES_DB=image_processor
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/imgproc-db-password
+Secret=imgproc-db-password,type=mount
+HealthCmd=pg_isready -U app -d image_processor
+HealthInterval=5s
+Notify=healthy
+
+[Service]
+Restart=always

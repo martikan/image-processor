@@ -163,3 +163,18 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** configuration, deployment
 - **What happened:** the docs name no way to read a setting from a file (`APP_KEY_FILE`, `DATABASE_URL_FILE`), so mounted secrets are not an option for the app. Podman secrets with `type=env` set `APP_KEY`, `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` directly; only Postgres reads its password from a file (`POSTGRES_PASSWORD_FILE`). The key comes from the documented `key:generate --show`, run in the image (no `.env` needed), and goes to `podman secret create` over stdin.
 - **Severity:** fine
+
+### `migrate --force` fits a oneshot unit
+- **Area:** database, deployment
+- **What happened:** with `APP_ENV=production`, `migrate` asks for confirmation; `--force` skips it. As a Quadlet oneshot (`Type=oneshot`, `RemainAfterExit=yes`) that API and workers `Require`, it runs once per stack start: the first run applies 4 migrations, later runs print "No pending migrations found." and exit 0. Starting extra replicas does not run it again.
+- **Severity:** good
+
+### Trusted hosts skip `/up`
+- **Area:** routing, deployment
+- **What happened:** in production every route answers `400` unless `Host` matches `APP_URL`, but `/up` answers `200` for any host. Health checks by container name (`http://api:8000/up`) therefore work without setting `Host`; real requests through the network need `Host: 127.0.0.1:8080` until the proxy passes it on.
+- **Severity:** good
+
+### `queue:work` in a container: defaults are enough
+- **Area:** queue, deployment
+- **What happened:** with only `QUEUE_CONNECTION=redis` and `REDIS_URL` the worker logs "Processing jobs from `redis:default`" and picks up the API's jobs; no `REDIS_QUEUE*` settings needed. On `SIGTERM` an idle worker exits in under a second, so `StopTimeout=300` costs nothing on a normal stop. Stopping two workers while six jobs waited left them `queued`; after restart all six finished on attempt 1.
+- **Severity:** good
