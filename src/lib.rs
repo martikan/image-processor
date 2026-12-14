@@ -4,6 +4,7 @@ mod console;
 pub mod events;
 pub mod http;
 pub mod imaging;
+pub mod jobs;
 pub mod listeners;
 pub mod models;
 pub mod routes;

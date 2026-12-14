@@ -16,6 +16,7 @@ pub fn configure() -> ApplicationBuilder {
             ("BROADCAST_CONNECTION", "discard"),
             ("CACHE_STORE", "memory"),
             ("FEATURE_STORE", "memory"),
+            ("FILESYSTEM_DISK", "s3"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),

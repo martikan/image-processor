@@ -85,3 +85,23 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **What happened:** a JPEG cut to its first 2 KB decodes without error; missing scan data comes back gray. We would have shipped gray thumbnails as `done`.
 - **Workaround:** `decode_oriented` requires the end-of-image marker (`FFD9`) after the last start-of-scan.
 - **Severity:** annoying
+
+### Handler errors explain themselves
+- **Area:** routing
+- **What happened:** putting `Section<T>` after `Valid<T>` fails with "this function can't handle requests", and the note says the body extractor must be last and suggests `#[laravel::routing::debug_handler]`. Clear.
+- **Severity:** good
+
+### `Uuid::now_v7()` is not available; use `laravel::str::uuid7()`
+- **Area:** strings
+- **What happened:** `laravel::str::Uuid` is the `uuid` crate type without the `v7` feature. `laravel::str::uuid7()` is the helper.
+- **Severity:** fine
+
+### Validation fits an API well
+- **Area:** validation
+- **What happened:** `mimes("jpg", "png", "webp")` checks file bytes (the `image` rule would also allow GIF/BMP). `invalid!(image => msg)` from handler code gives the same `422` JSON as rule failures. Oversized bodies get `413` before routing.
+- **Severity:** good
+
+### Enqueue failure after commit is testable
+- **Area:** queue, testing
+- **What happened:** `db::transaction` returns the push error after commit (row stays). A test app with `QUEUE_CONNECTION=redis` + `REDIS_URL=redis://127.0.0.1:1` (`#[laravel::test(app = ..)]`) reproduces it in ~1 s, no containers needed.
+- **Severity:** good
