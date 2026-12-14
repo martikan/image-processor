@@ -24,12 +24,55 @@ fn reader(bytes: &[u8], format: ImageFormat) -> ImageReader<Cursor<&[u8]>> {
     ImageReader::with_format(Cursor::new(bytes), format)
 }
 
-/// The JPEG decoder silently pads truncated scans with gray, so require the end-of-image
-/// marker after the start of scan. Entropy-coded data byte-stuffs 0xFF, so 0xFFD9 can't
-/// appear inside it.
-fn jpeg_is_complete(bytes: &[u8]) -> bool {
-    let find = |marker: [u8; 2]| bytes.windows(2).rposition(|w| w == marker);
-    matches!((find([0xFF, 0xDA]), find([0xFF, 0xD9])), (Some(sos), Some(eoi)) if eoi > sos)
+/// The JPEG decoder silently pads truncated scans with gray, so walk the marker structure from
+/// SOI and require the main image's EOI. Segments are skipped by length (an EXIF thumbnail's
+/// own EOI never counts), and data after EOI (Motion Photo video, Samsung trailers) is ignored.
+fn jpeg_is_complete(b: &[u8]) -> bool {
+    if !b.starts_with(&[0xFF, 0xD8]) {
+        return false;
+    }
+    let mut i = 2;
+    while i + 1 < b.len() {
+        if b[i] != 0xFF {
+            return false;
+        }
+        let marker = b[i + 1];
+        match marker {
+            0xFF => {
+                i += 1;
+                continue;
+            }
+            0xD9 => return true,
+            0x01 | 0xD0..=0xD7 => {
+                i += 2;
+                continue;
+            }
+            _ => {}
+        }
+        let Some(len) = b
+            .get(i + 2..i + 4)
+            .map(|l| usize::from(u16::from_be_bytes([l[0], l[1]])))
+        else {
+            return false;
+        };
+        if len < 2 {
+            return false;
+        }
+        i += 2 + len;
+        if marker == 0xDA {
+            // Entropy-coded data runs until a marker other than stuffing (FF 00) or restart.
+            loop {
+                match b.get(i..i + 2) {
+                    None => return false,
+                    Some([0xFF, 0x00 | 0xD0..=0xD7]) => i += 2,
+                    Some([0xFF, 0xFF]) => i += 1,
+                    Some([0xFF, _]) => break,
+                    Some(_) => i += 1,
+                }
+            }
+        }
+    }
+    false
 }
 
 fn corrupt(e: image::ImageError) -> ImagingError {
@@ -148,6 +191,13 @@ mod tests {
     fn applies_exif_orientation() {
         let img = decode_oriented(&fixture("exif6.jpg"), 40).unwrap();
         assert_eq!((img.width(), img.height()), (300, 400));
+    }
+
+    #[test]
+    fn jpeg_with_trailer_after_end_marker_decodes() {
+        // Pixel/Samsung append video or metadata after a valid EOI; it may contain FF DA.
+        let img = decode_oriented(&fixture("motion-photo.jpg"), 40).unwrap();
+        assert_eq!((img.width(), img.height()), (3000, 2000));
     }
 
     #[test]

@@ -15,6 +15,10 @@ pub struct Preset {
     pub watermark: bool,
 }
 
+/// Hard input limits. Constants, not env: the validation rule and error text use them directly.
+pub const MAX_KILOBYTES: u32 = 16 * 1024;
+pub const MAX_MEGAPIXELS: u32 = 40;
+
 pub const PRESETS: [Preset; 3] = [
     Preset {
         name: "thumb",
