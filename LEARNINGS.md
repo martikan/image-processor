@@ -141,3 +141,15 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** validation
 - **What happened:** `max_kilobytes(MAX_KILOBYTES)` does not compile ("expected `max_kilobytes(10)`"). We keep `16384` and add `const _: () = assert!(MAX_KILOBYTES == 16384);`. Limits are therefore constants, not env config.
 - **Severity:** annoying
+
+## M2
+
+### An API-only app needs only the binary
+- **Area:** deployment
+- **What happened:** `deployment.md` says to put `public/`, `resources/views/` and `storage/` next to the binary. The API-only app needs none of them: migrations are built in, logs go to stderr, files go to S3. The image holds only the binary and `resources/watermark/` (our own file). It runs as uid 65532 with `--read-only` and a tmpfs `/tmp` (for the framework's temp upload file): `/up` → 200, upload → 202, worker finishes the job.
+- **Severity:** good
+
+### Release image is small and builds without extra packages
+- **Area:** deployment, tooling
+- **What happened:** `rust:1.100-slim-trixie` builds the release binary as is (gcc is enough for `libwebp-sys`, `aws-lc-sys`, `mimalloc`; no cmake, no openssl). On `distroless/cc-debian13:nonroot` the image is 96 MB. A clean build takes about 2 min on a 20-thread laptop. No shell in the image, so health checks come from outside (Caddy on `/up`).
+- **Severity:** good
