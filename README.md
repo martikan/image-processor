@@ -80,10 +80,11 @@ podman run --rm --network host --env-file .env --read-only --tmpfs /tmp \
 The image listens on `0.0.0.0:8000`. It needs no volume: a tmpfs `/tmp` holds the upload
 temp file, and everything else lives in Postgres, Redis and S3.
 
-## Container stack (Quadlet)
+## App under Quadlet
 
-The whole stack (N API replicas, M workers, Postgres, Redis, MinIO) runs as Podman Quadlet
-units under `systemd --user`: `scripts/quadlet.sh up 2 2`. See [docs/run-quadlet.md](docs/run-quadlet.md).
+The app (migrate, N API replicas, M workers) runs as Podman Quadlet units under
+`systemd --user`, on top of the dev stack's Postgres, Redis and MinIO: `scripts/quadlet.sh up 2 2`.
+See [docs/run-quadlet.md](docs/run-quadlet.md).
 
 ## Tests
 

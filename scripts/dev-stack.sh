@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Local dev stack: Postgres, Redis, MinIO in one Podman pod, plus the app (API + worker).
-# Container flags map 1:1 to Quadlet keys so M2 can turn them into units.
+# The pod also joins network `imgproc` as postgres/redis/minio, so the app units in
+# deploy/quadlet/ use it as their infra (in a real deployment that is managed services).
 # Usage: scripts/dev-stack.sh up|stack|down|status|logs|reset
 #   up      containers + build + migrate + worker + API (waits for /up)
 #   stack   containers only (used by scripts/e2e.sh)
@@ -11,6 +12,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 POD=imgproc-dev
+NETWORK=imgproc
+SUBNET=10.89.20.0/24  # same as deploy/quadlet/imgproc.network
 PG_IMAGE=docker.io/library/postgres:18
 REDIS_IMAGE=docker.io/library/redis:8
 MINIO_IMAGE=docker.io/chainguard/minio:latest  # official minio images no longer public
@@ -40,7 +43,9 @@ wait_for() { # name, command...
 
 stack() {
   load_env
+  podman network exists "$NETWORK" || podman network create --subnet "$SUBNET" "$NETWORK" >/dev/null
   podman pod exists "$POD" || podman pod create --name "$POD" \
+    --network "$NETWORK:alias=postgres,alias=redis,alias=minio" \
     -p 127.0.0.1:5432:5432 -p 127.0.0.1:6379:6379 \
     -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 >/dev/null
 

@@ -1,7 +1,5 @@
 [Unit]
 Description=image-processor migrations (run once per start)
-Requires=imgproc-postgres.service
-After=imgproc-postgres.service
 
 [Container]
 Image=localhost/image-processor:dev

@@ -1,7 +1,7 @@
 [Unit]
 Description=image-processor worker %i
-Requires=imgproc-migrate.service imgproc-bucket.service imgproc-redis.service
-After=imgproc-migrate.service imgproc-bucket.service imgproc-redis.service
+Requires=imgproc-migrate.service
+After=imgproc-migrate.service
 
 [Container]
 Image=localhost/image-processor:dev

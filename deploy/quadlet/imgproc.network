@@ -1,3 +1,4 @@
+# Shared with the infra: scripts/dev-stack.sh puts its pod here as postgres, redis, minio.
 [Network]
 NetworkName=imgproc
 Subnet=10.89.20.0/24
