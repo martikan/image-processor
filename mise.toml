@@ -1,0 +1,13 @@
+[tools]
+# "default" profile includes clippy and rustfmt (essential guardrails for AI)
+rust = { version = "stable", profile = "default" }
+
+# AI Guardrails & Speed
+"cargo:cargo-nextest" = "latest"   # Faster test runs with cleaner output for AI to parse
+"cargo:cargo-deny" = "latest"      # Catches vulnerable or unapproved crates AI might add
+
+# Performance & Profiling (for your reviews)
+"cargo:samply" = "latest"          # Interactive CPU profiler (opens in Firefox Profiler UI)
+"cargo:flamegraph" = "latest"      # Generates standalone SVG flamegraphs
+"cargo:hyperfine" = "latest"       # CLI benchmarking to verify if AI optimizations actually worked
+"cargo:cargo-bloat" = "latest"     # Shows which functions/crates are bloating binary size
