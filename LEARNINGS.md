@@ -153,3 +153,8 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** deployment, tooling
 - **What happened:** `rust:1.100-slim-trixie` builds the release binary as is (gcc is enough for `libwebp-sys`, `aws-lc-sys`, `mimalloc`; no cmake, no openssl). On `distroless/cc-debian13:nonroot` the image is 96 MB. A clean build takes about 2 min on a 20-thread laptop. No shell in the image, so health checks come from outside (Caddy on `/up`).
 - **Severity:** good
+
+### A second S3 disk gives presigned URLs a public host
+- **Area:** storage, configuration
+- **What happened:** in the stack the app reaches MinIO as `http://minio:9000`, but clients need `http://127.0.0.1:9000`, and the `s3` disk has no "public endpoint" setting (`AWS_URL` only changes `url()`, not `temporary_url`). The documented way to add a disk (`src/config/filesystems.rs`, `Filesystems::from_env` + `add_disk`) plus `S3Disk::from_env(env).endpoint(..)` gives an `s3_public` disk in four lines. `Section<Filesystems>` in the handler tells whether it is registered. Signing is local: with `AWS_PUBLIC_ENDPOINT=http://unreachable.invalid:9000` `GET` still returns URLs, and with `127.0.0.1:9000` while `AWS_ENDPOINT` is unreachable every URL downloads `200`. `storage::fake` works per disk name, and the fake URL carries the disk name (`/s3_public/<key>`), so the test can tell which disk signed.
+- **Severity:** good

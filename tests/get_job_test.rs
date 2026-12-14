@@ -2,6 +2,7 @@ use app::models::{ImageJob, ImageJobStatus, Output};
 use laravel::db::Json;
 use laravel::model::{create, update};
 use laravel::storage;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
 async fn seed() -> laravel::Result<ImageJob> {
@@ -29,9 +30,7 @@ async fn queued_job_has_no_outputs(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
-#[laravel::test]
-async fn done_job_has_presigned_urls(app: Application) -> laravel::Result<()> {
-    storage::fake("s3")?;
+async fn seed_done() -> laravel::Result<ImageJob> {
     let mut job = seed().await?;
     let outputs: Vec<Output> = ["thumb", "medium", "large"]
         .into_iter()
@@ -51,6 +50,22 @@ async fn done_job_has_presigned_urls(app: Application) -> laravel::Result<()> {
         outputs: Json(outputs)
     })
     .await?;
+    Ok(job)
+}
+
+fn output_urls(response: &TestResponse) -> Vec<String> {
+    response.json()["outputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|output| output["url"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[laravel::test]
+async fn done_job_has_presigned_urls(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let job = seed_done().await?;
 
     let response = app.get(format!("/api/v1/jobs/{}", job.id)).await;
     response
@@ -61,9 +76,47 @@ async fn done_job_has_presigned_urls(app: Application) -> laravel::Result<()> {
         .assert_json_path("outputs.0.width", 10)
         .assert_json_path("outputs.0.size_bytes", 100);
     for output in response.json()["outputs"].as_array().unwrap() {
-        let url = output["url"].as_str().unwrap();
-        assert!(url.contains(&format!("jobs/{}/", job.id)), "{url}");
         assert!(output.get("key").is_none(), "storage keys stay internal");
+    }
+    for url in output_urls(&response) {
+        assert!(url.contains(&format!("/s3/jobs/{}/", job.id)), "{url}");
+    }
+    Ok(())
+}
+
+fn app_with_public_endpoint() -> Application {
+    app::testing::configure()
+        .with_env("AWS_PUBLIC_ENDPOINT", "http://127.0.0.1:9000")
+        .create()
+}
+
+#[laravel::test(app = app_with_public_endpoint)]
+async fn show_signs_urls_with_public_endpoint(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    storage::fake("s3_public")?;
+    let job = seed_done().await?;
+
+    let response = app.get(format!("/api/v1/jobs/{}", job.id)).await;
+    response.assert_ok().assert_json_count_at("outputs", 3);
+    for url in output_urls(&response) {
+        assert!(url.contains(&format!("/s3_public/jobs/{}/", job.id)), "{url}");
+    }
+    Ok(())
+}
+
+fn app_with_blank_public_endpoint() -> Application {
+    app::testing::configure().with_env("AWS_PUBLIC_ENDPOINT", "").create()
+}
+
+#[laravel::test(app = app_with_blank_public_endpoint)]
+async fn blank_public_endpoint_signs_with_default_disk(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let job = seed_done().await?;
+
+    let response = app.get(format!("/api/v1/jobs/{}", job.id)).await;
+    response.assert_ok();
+    for url in output_urls(&response) {
+        assert!(url.contains(&format!("/s3/jobs/{}/", job.id)), "{url}");
     }
     Ok(())
 }
