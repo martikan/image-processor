@@ -1,4 +1,3 @@
-use laravel::config::Section;
 use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -7,12 +6,14 @@ use laravel::{db, storage};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::config::imaging::Imaging;
-use crate::imaging::{self, Probe};
+use crate::imaging::{self, MAX_KILOBYTES, MAX_MEGAPIXELS, Probe};
 use crate::jobs::ProcessImage;
 use crate::models::{ImageJob, ImageJobStatus};
 
 const ENQUEUE_FAILED: &str = "could not enqueue job";
+
+// `max_kilobytes(..)` takes a literal; keep it in step with the constant.
+const _: () = assert!(MAX_KILOBYTES == 16384);
 
 #[laravel::input]
 #[validate(anyone)]
@@ -21,9 +22,9 @@ pub struct UploadImage {
     image: UploadedFile,
 }
 
-pub async fn store(config: Section<Imaging>, Valid(form): Valid<UploadImage>) -> laravel::Result<Response> {
+pub async fn store(Valid(form): Valid<UploadImage>) -> laravel::Result<Response> {
     let bytes = form.image.bytes().await?.to_vec();
-    let probed = probe(&bytes, config.max_megapixels).await?;
+    let probed = probe(&bytes, MAX_MEGAPIXELS).await?;
 
     let id = laravel::str::uuid7();
     let key = format!("originals/{id}.{}", probed.format.extension());

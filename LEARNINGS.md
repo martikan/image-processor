@@ -83,7 +83,7 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 ### Not the framework: truncated JPEGs decode "fine"
 - **Area:** imaging (`image` 0.25 / `zune-jpeg`)
 - **What happened:** a JPEG cut to its first 2 KB decodes without error; missing scan data comes back gray. We would have shipped gray thumbnails as `done`.
-- **Workaround:** `decode_oriented` requires the end-of-image marker (`FFD9`) after the last start-of-scan.
+- **Workaround:** `decode_oriented` walks the JPEG marker structure from SOI and requires the main image's EOI. (A first version scanned backwards for FFD9-after-last-FFDA; review caught that it rejects Pixel Motion Photos and Samsung files, which append data after EOI.)
 - **Severity:** annoying
 
 ### Handler errors explain themselves
@@ -131,3 +131,13 @@ workaround), **fine** (worth knowing, no harm), **good** (something it does well
 - **Area:** storage
 - **What happened:** presigned S3 URLs (`X-Amz-*`) download fine from MinIO; the fake disk returns a signed local URL, so tests need no S3.
 - **Severity:** good
+
+### `assert_failed_with::<E>()` tells failure paths apart
+- **Area:** queue, testing
+- **What happened:** `assert_failed()` passes for both `attempt.fail(..)` and a returned `Err`. Passing the typed error to `attempt.fail(laravel::Error::from(err))` lets a test assert the permanent branch ran with `assert_failed_with::<ImagingError>()`. There is no public assertion for "settled vs will retry" itself.
+- **Severity:** fine
+
+### Validation rule arguments must be literals
+- **Area:** validation
+- **What happened:** `max_kilobytes(MAX_KILOBYTES)` does not compile ("expected `max_kilobytes(10)`"). We keep `16384` and add `const _: () = assert!(MAX_KILOBYTES == 16384);`. Limits are therefore constants, not env config.
+- **Severity:** annoying

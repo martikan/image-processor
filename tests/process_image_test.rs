@@ -1,3 +1,4 @@
+use app::imaging::ImagingError;
 use app::jobs::ProcessImage;
 use app::models::{ImageJob, ImageJobStatus};
 use laravel::model::{create, update};
@@ -57,7 +58,11 @@ async fn corrupt_image_fails_without_retry(app: Application) -> laravel::Result<
     storage::fake("s3")?;
     let job = seed(Some("truncated.jpg")).await?;
 
-    app.job(ProcessImage { job_id: job.id }).await.assert_failed();
+    // Failing with the ImagingError itself means the permanent branch ran
+    // (attempt.fail); the retryable branch fails with a different error.
+    app.job(ProcessImage { job_id: job.id })
+        .await
+        .assert_failed_with::<ImagingError>();
 
     let job = ImageJob::find_or_fail(job.id).await?;
     assert_eq!(job.status, ImageJobStatus::Failed);
@@ -114,7 +119,12 @@ async fn missing_original_is_retried(app: Application) -> laravel::Result<()> {
     storage::fake("s3")?;
     let job = seed(None).await?;
 
-    app.job(ProcessImage { job_id: job.id }).await.assert_failed();
+    let outcome = app.job(ProcessImage { job_id: job.id }).await;
+    outcome.assert_failed();
+    assert!(
+        outcome.error().unwrap().downcast_ref::<ImagingError>().is_none(),
+        "storage errors must take the retryable branch"
+    );
 
     let job = ImageJob::find_or_fail(job.id).await?;
     assert_eq!(job.status, ImageJobStatus::Processing, "transient: left for retry");
@@ -149,5 +159,18 @@ async fn failed_hook_keeps_specific_message(_app: Application) -> laravel::Resul
 
     let job = ImageJob::find_or_fail(job.id).await?;
     assert_eq!(job.error.as_deref(), Some("unsupported or corrupt image"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn exif_rotated_photo_produces_portrait_outputs(app: Application) -> laravel::Result<()> {
+    storage::fake("s3")?;
+    let job = seed(Some("exif6.jpg")).await?;
+
+    app.job(ProcessImage { job_id: job.id }).await.assert_succeeded();
+
+    let job = ImageJob::find_or_fail(job.id).await?;
+    assert_eq!((job.width, job.height), (Some(300), Some(400)));
+    assert!(job.outputs.0.iter().all(|o| o.height > o.width));
     Ok(())
 }

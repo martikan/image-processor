@@ -8,7 +8,7 @@ use laravel::storage;
 use laravel::str::Uuid;
 
 use crate::config::imaging::Imaging;
-use crate::imaging::{self, ImagingError, PRESETS, Rendition};
+use crate::imaging::{self, ImagingError, MAX_KILOBYTES, MAX_MEGAPIXELS, PRESETS, Rendition};
 use crate::models::{ImageJob, ImageJobStatus, Output};
 
 const PROCESSING_FAILED: &str = "processing failed";
@@ -34,13 +34,12 @@ impl ProcessImage {
 
         let config = laravel::config();
         let imaging = config.section::<Imaging>();
-        let original =
-            storage::get_with_limit(&job.original_key, (u64::from(imaging.max_kilobytes) + 1) * 1024).await?;
+        let original = storage::get_with_limit(&job.original_key, (u64::from(MAX_KILOBYTES) + 1) * 1024).await?;
         let logo = logo(imaging)?;
-        let (max_mp, quality) = (imaging.max_megapixels, imaging.webp_quality);
+        let quality = imaging.webp_quality;
 
         let rendered = tokio::task::spawn_blocking(move || {
-            let img = imaging::decode_oriented(&original, max_mp)?;
+            let img = imaging::decode_oriented(&original, MAX_MEGAPIXELS)?;
             let size = (img.width(), img.height());
             imaging::render(&img, &PRESETS, logo, quality).map(|r| (size, r))
         })
@@ -49,7 +48,7 @@ impl ProcessImage {
 
         let ((width, height), renditions) = match rendered {
             Ok(done) => done,
-            Err(error) if error.is_permanent() => return fail_permanently(job, &error, attempt).await,
+            Err(error) if error.is_permanent() => return fail_permanently(job, error, attempt).await,
             Err(error) => return Err(laravel::Error::msg(error.to_string())),
         };
 
@@ -90,7 +89,7 @@ impl ProcessImage {
     }
 }
 
-async fn fail_permanently(mut job: ImageJob, error: &ImagingError, attempt: &Attempt) -> laravel::Result<()> {
+async fn fail_permanently(mut job: ImageJob, error: ImagingError, attempt: &Attempt) -> laravel::Result<()> {
     tracing::warn!(job_id = %job.id, %error, "image rejected");
     update!(job {
         status: ImageJobStatus::Failed,
@@ -98,7 +97,7 @@ async fn fail_permanently(mut job: ImageJob, error: &ImagingError, attempt: &Att
         finished_at: laravel::now(),
     })
     .await?;
-    attempt.fail(laravel::Error::msg(error.to_string()));
+    attempt.fail(laravel::Error::from(error));
     Ok(())
 }
 
